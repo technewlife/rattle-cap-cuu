@@ -1,0 +1,34 @@
+-- Hàm vứt hết bệnh nhân, đem nộp cho lời hứa đủ hai ý.
+from Prim use Unit, tt
+from std.List use List, [], ◌∷◌
+from std.Nat use ℕ, ℕ_discrete, ◌+◌, ◌≤◌
+from std.Path use refl, ◌≡◌
+
+-- Ý 1: đúng thứ tự, số nhỏ (nặng hơn) đứng trước.
+DungThuTu : List ℕ → Type 0
+DungThuTu [] = Unit
+DungThuTu (a ∷ []) = Unit
+DungThuTu (a ∷ b ∷ con_lai) = (a ≤ b) × DungThuTu (b ∷ con_lai)
+
+-- Đếm xem có bao nhiêu người ở mức m.
+co : {A : Type 0} → Dec A → ℕ
+co (yes p) = 1
+co (no p) = 0
+
+dem : ℕ → List ℕ → ℕ
+dem m [] = 0
+dem m (a ∷ con_lai) = co (ℕ_discrete m a) + dem m con_lai
+
+xep : List ℕ → List ℕ
+xep ds = []
+
+-- Ý 1 vẫn qua.
+xep_dung : (ds : List ℕ) → DungThuTu (xep ds)
+unfolding DungThuTu xep
+xep_dung ds = tt
+
+-- Ý 2: ở mức nào thì trước và sau cũng đủ người.
+du_nguoi : (m : ℕ) (ds : List ℕ) → dem m (xep ds) ≡ dem m ds
+unfolding dem xep
+du_nguoi m [] = refl
+du_nguoi m (a ∷ con_lai) = refl

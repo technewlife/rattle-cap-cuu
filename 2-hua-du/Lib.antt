@@ -1,0 +1,85 @@
+-- Lời hứa đủ HAI ý, và một cách xếp làm đúng cả hai.
+from Prim use Unit, tt
+from std.List use List, [], ◌∷◌
+from std.Nat use dec_le, le_of_lt, lt_of_not-le, ℕ, ℕ_discrete, ◌+◌, ◌≤◌
+from std.Nat use add_left_comm
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+-- Ý 1: đúng thứ tự, số nhỏ (nặng hơn) đứng trước.
+DungThuTu : List ℕ → Type 0
+DungThuTu [] = Unit
+DungThuTu (a ∷ []) = Unit
+DungThuTu (a ∷ b ∷ con_lai) = (a ≤ b) × DungThuTu (b ∷ con_lai)
+
+-- Đếm xem có bao nhiêu người ở mức m.
+co : {A : Type 0} → Dec A → ℕ
+co (yes p) = 1
+co (no p) = 0
+
+dem : ℕ → List ℕ → ℕ
+dem m [] = 0
+dem m (a ∷ con_lai) = co (ℕ_discrete m a) + dem m con_lai
+
+-- Chèn một người vào đúng chỗ, trước người nhẹ hơn hoặc ngang mức.
+chen_chon : (a b : ℕ) → List ℕ → List ℕ → Dec (a ≤ b) → List ℕ
+chen_chon a b duoi da_chen (yes p) = a ∷ b ∷ duoi
+chen_chon a b duoi da_chen (no p) = b ∷ da_chen
+
+chen : ℕ → List ℕ → List ℕ
+chen a [] = a ∷ []
+chen a (b ∷ duoi) = chen_chon a b duoi (chen a duoi) (dec_le a b)
+
+xep : List ℕ → List ℕ
+xep [] = []
+xep (a ∷ con_lai) = chen a (xep con_lai)
+
+-- Chạy thử một danh sách.
+chay_thu : xep (3 ∷ 1 ∷ 2 ∷ 1 ∷ []) ≡ 1 ∷ 1 ∷ 2 ∷ 3 ∷ []
+unfolding xep chen chen_chon ℕ_discrete
+chay_thu = refl
+
+-- Chèn thêm một người thì số người ở mỗi mức chỉ tăng đúng phần của người đó.
+chen_dem : (m a : ℕ) (ds : List ℕ) → dem m (chen a ds) ≡ co (ℕ_discrete m a) + dem m ds
+unfolding dem chen chen_chon
+chen_dem m a [] = refl
+chen_dem m a (b ∷ duoi) = go (dec_le a b) (chen_dem m a duoi)
+  where
+    go :
+        (d : Dec (a ≤ b))
+        → dem m (chen a duoi) ≡ co (ℕ_discrete m a) + dem m duoi
+        → dem m (chen_chon a b duoi (chen a duoi) d) ≡ co (ℕ_discrete m a) + dem m (b ∷ duoi)
+    go (yes p) truoc = refl
+    go (no p) truoc =
+        ap (λ x. co (ℕ_discrete m b) + x) truoc
+        ∙ add_left_comm (co (ℕ_discrete m b)) (co (ℕ_discrete m a)) (dem m duoi)
+
+-- LỜI HỨA 2: ở mức nào thì trước và sau cũng đủ người, với MỌI danh sách.
+du_nguoi : (m : ℕ) (ds : List ℕ) → dem m (xep ds) ≡ dem m ds
+unfolding dem xep
+du_nguoi m [] = refl
+du_nguoi m (a ∷ con_lai) =
+    chen_dem m a (xep con_lai) ∙ ap (λ x. co (ℕ_discrete m a) + x) (du_nguoi m con_lai)
+
+giu : (b a : ℕ) (duoi : List ℕ) → b ≤ a → DungThuTu (b ∷ duoi) → DungThuTu (b ∷ chen a duoi)
+unfolding DungThuTu chen chen_chon
+giu b a [] b_a h = (b_a, tt)
+giu b a (c ∷ r) b_a h = go (dec_le a c) (λ c_a. giu c a r c_a h.1)
+  where
+    go : (d : Dec (a ≤ c)) → (c ≤ a → DungThuTu (c ∷ chen a r)) → DungThuTu (b ∷ chen_chon a c r (chen a r) d)
+    go (yes p) sau = (b_a, (p, h.1))
+    go (no p) sau = (h.0, sau (le_of_lt (lt_of_not-le p)))
+
+chen_dung : (a : ℕ) (ds : List ℕ) → DungThuTu ds → DungThuTu (chen a ds)
+unfolding DungThuTu chen chen_chon
+chen_dung a [] h = tt
+chen_dung a (b ∷ duoi) h = go (dec_le a b)
+  where
+    go : (d : Dec (a ≤ b)) → DungThuTu (chen_chon a b duoi (chen a duoi) d)
+    go (yes p) = (p, h)
+    go (no p) = giu b a duoi (le_of_lt (lt_of_not-le p)) h
+
+-- LỜI HỨA 1: đúng thứ tự, với MỌI danh sách.
+xep_dung : (ds : List ℕ) → DungThuTu (xep ds)
+unfolding DungThuTu xep
+xep_dung [] = tt
+xep_dung (a ∷ con_lai) = chen_dung a (xep con_lai) (xep_dung con_lai)

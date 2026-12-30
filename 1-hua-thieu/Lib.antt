@@ -1,0 +1,19 @@
+-- Xếp bệnh nhân cấp cứu: số 1 nặng nhất, lên trước.
+-- Lời hứa mới có MỘT ý: danh sách trả về phải đúng thứ tự.
+from Prim use Unit, tt
+from std.List use List, [], ◌∷◌
+from std.Nat use ℕ, ◌≤◌
+
+DungThuTu : List ℕ → Type 0
+DungThuTu [] = Unit
+DungThuTu (a ∷ []) = Unit
+DungThuTu (a ∷ b ∷ con_lai) = (a ≤ b) × DungThuTu (b ∷ con_lai)
+
+-- Hàm này vứt hết bệnh nhân.
+xep : List ℕ → List ℕ
+xep ds = []
+
+-- Lời hứa: với MỌI danh sách, kết quả đúng thứ tự.
+xep_dung : (ds : List ℕ) → DungThuTu (xep ds)
+unfolding DungThuTu xep
+xep_dung ds = tt

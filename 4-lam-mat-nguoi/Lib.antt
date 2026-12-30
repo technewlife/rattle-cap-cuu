@@ -1,0 +1,68 @@
+-- Bản gần đúng: gặp hai người ngang mức thì chỉ giữ một.
+from Prim use Unit
+from std.List use List, [], ◌∷◌
+from std.Nat use dec_le, ℕ, ℕ_discrete, ◌+◌, ◌≤◌
+from std.Nat use add_left_comm
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+-- Ý 1: đúng thứ tự, số nhỏ (nặng hơn) đứng trước.
+DungThuTu : List ℕ → Type 0
+DungThuTu [] = Unit
+DungThuTu (a ∷ []) = Unit
+DungThuTu (a ∷ b ∷ con_lai) = (a ≤ b) × DungThuTu (b ∷ con_lai)
+
+-- Đếm xem có bao nhiêu người ở mức m.
+co : {A : Type 0} → Dec A → ℕ
+co (yes p) = 1
+co (no p) = 0
+
+dem : ℕ → List ℕ → ℕ
+dem m [] = 0
+dem m (a ∷ con_lai) = co (ℕ_discrete m a) + dem m con_lai
+
+chen_chon : (a b : ℕ) → List ℕ → List ℕ → Dec (a ≡ b) → Dec (a ≤ b) → List ℕ
+chen_chon a b duoi da_chen (yes q) d = b ∷ duoi
+chen_chon a b duoi da_chen (no q) (yes p) = a ∷ b ∷ duoi
+chen_chon a b duoi da_chen (no q) (no p) = b ∷ da_chen
+
+chen : ℕ → List ℕ → List ℕ
+chen a [] = a ∷ []
+chen a (b ∷ duoi) = chen_chon a b duoi (chen a duoi) (ℕ_discrete a b) (dec_le a b)
+
+xep : List ℕ → List ℕ
+xep [] = []
+xep (a ∷ con_lai) = chen a (xep con_lai)
+
+-- Ba bài test, bài nào cũng qua.
+test_1 : xep (3 ∷ 1 ∷ 2 ∷ []) ≡ 1 ∷ 2 ∷ 3 ∷ []
+unfolding xep chen chen_chon ℕ_discrete
+test_1 = refl
+
+test_2 : xep (5 ∷ 4 ∷ 3 ∷ 2 ∷ 1 ∷ []) ≡ 1 ∷ 2 ∷ 3 ∷ 4 ∷ 5 ∷ []
+unfolding xep chen chen_chon ℕ_discrete
+test_2 = refl
+
+test_3 : xep [] ≡ []
+unfolding xep
+test_3 = refl
+
+-- Chèn một người thì đếm phải tăng đúng phần của người đó.
+chen_dem : (m a : ℕ) (ds : List ℕ) → dem m (chen a ds) ≡ co (ℕ_discrete m a) + dem m ds
+unfolding dem chen chen_chon
+chen_dem m a [] = refl
+chen_dem m a (b ∷ duoi) = go (ℕ_discrete a b) (dec_le a b) (chen_dem m a duoi)
+  where
+    go :
+        (e : Dec (a ≡ b)) (d : Dec (a ≤ b))
+        → dem m (chen a duoi) ≡ co (ℕ_discrete m a) + dem m duoi
+        → dem m (chen_chon a b duoi (chen a duoi) e d) ≡ co (ℕ_discrete m a) + dem m (b ∷ duoi)
+    go (yes q) d truoc = refl
+    go (no q) (yes p) truoc = refl
+    go (no q) (no p) truoc =
+        ap (λ x. co (ℕ_discrete m b) + x) truoc
+        ∙ add_left_comm (co (ℕ_discrete m b)) (co (ℕ_discrete m a)) (dem m duoi)
+
+-- Một danh sách cụ thể làm lộ lỗi: hai người cùng mức 1.
+hai_nguoi_muc_1 : dem 1 (xep (1 ∷ 1 ∷ [])) ≡ dem 1 (1 ∷ 1 ∷ [])
+unfolding dem xep chen chen_chon co ℕ_discrete
+hai_nguoi_muc_1 = refl

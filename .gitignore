@@ -1,0 +1,6 @@
+__pycache__/
+.cache/
+vut_het
+phan_tu_10
+*.exe
+*.pdb
